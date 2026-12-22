@@ -1,0 +1,37 @@
+name: Update Menuki
+
+# Once a day, or when run by hand, points the cask at Menuki's latest published release.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: update-menuki
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Update the version and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cask=Casks/menuki.rb
+          tag="$(gh release view -R rye0x/menuki --json tagName --jq .tagName)"
+          version="${tag#v}"
+          [[ "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "Unexpected tag: $tag" >&2; exit 1; }
+          gh release download "$tag" -R rye0x/menuki -p "Menuki-$version.dmg" -O "$RUNNER_TEMP/Menuki.dmg"
+          sha="$(sha256sum "$RUNNER_TEMP/Menuki.dmg" | cut -d' ' -f1)"
+          sed -i -E -e "s/^  version \".*\"/  version \"$version\"/" -e "s/^  sha256 \".*\"/  sha256 \"$sha\"/" "$cask"
+          if git diff --quiet; then echo "Already at $version"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "feat(menuki): update the cask to $version" "$cask"
+          git push
