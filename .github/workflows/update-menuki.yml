@@ -27,8 +27,10 @@ jobs:
           tag="$(gh release view -R rye0x/menuki --json tagName --jq .tagName)"
           version="${tag#v}"
           [[ "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "Unexpected tag: $tag" >&2; exit 1; }
-          gh release download "$tag" -R rye0x/menuki -p "Menuki-$version.dmg" -O "$RUNNER_TEMP/Menuki.dmg"
-          sha="$(sha256sum "$RUNNER_TEMP/Menuki.dmg" | cut -d' ' -f1)"
+          # GitHub's own checksum of the file. Downloading it here every day would inflate its download count.
+          sha="$(gh release view "$tag" -R rye0x/menuki --json assets --jq ".assets[] | select(.name == \"Menuki-$version.dmg\") | .digest")"
+          sha="${sha#sha256:}"
+          [[ "$sha" =~ ^[0-9a-f]{64}$ ]] || { echo "No checksum for Menuki-$version.dmg" >&2; exit 1; }
           sed -i -E -e "s/^  version \".*\"/  version \"$version\"/" -e "s/^  sha256 \".*\"/  sha256 \"$sha\"/" "$cask"
           if git diff --quiet; then echo "Already at $version"; exit 0; fi
           git config user.name "github-actions[bot]"
