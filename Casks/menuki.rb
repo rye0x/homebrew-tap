@@ -1,6 +1,6 @@
 cask "menuki" do
-  version "0.7.0"
-  sha256 "3d316c20d2294f9a69b03c3101a9c0d26d8c723f65f6aad11bc7492462247ead"
+  version "0.7.1"
+  sha256 "ff119723024848838bdc6569b511fba64191dec4aff230dde3ba22776e6c477a"
 
   url "https://github.com/rye0x/menuki/releases/download/v#{version}/Menuki-#{version}.dmg"
   name "Menuki"
