@@ -7,6 +7,7 @@ cask "menuki" do
   desc "Shows AI plan limits in the menu bar"
   homepage "https://github.com/rye0x/menuki"
 
+  auto_updates true
   depends_on arch: :arm64
   depends_on macos: :sonoma
 
